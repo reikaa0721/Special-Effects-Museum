@@ -54,3 +54,19 @@ npm test
 ```
 
 首次运行测试前另开终端执行 `npm start`。已有 Chromium 时可用 `CHROMIUM_PATH` 指定。用 `SOFTWARE_GL=1` 启用 SwiftShader。测试程序逐个截图验证两种渲染后端，并检查鼠标、触摸、全屏、暂停、重置、筛选、键盘调整、网址导航、画质切换和上下文丢失。报告和截图写入 `test-results/`。可用 `BASE_URL` 指向生产站点，用 `SMOKE=1` 只执行交互和兼容性测试。
+
+### 已验证的生产版本
+
+[公开站点](https://special-effects-museum.vercel.app/)部署在 Vercel Hobby，发布源为 [`a04e1c4`](https://github.com/reikaa0721/Special-Effects-Museum/commit/a04e1c4ac40f63286d10503717935a9de398cfad)。生产域名与 13 个静态文件均返回 HTTP 200，响应内容与该提交逐字节一致。生产浏览器交互测试通过。
+
+本地 Chromium 156 验证了 WebGL2 和 Canvas 2D 各 20 件展品，并检查了截图。生产布局在 320、390、768、1024、1440、1920 CSS px 六档宽度均无横向溢出，模拟原生全屏不可用时，触摸进入和退出页面全屏均通过。
+
+下面是在云端 Chromium 156、ANGLE SwiftShader 软件渲染和 Adaptive 模式下，等待 6.5 秒后采集约 2.4 秒的 `requestAnimationFrame` 结果。移动端为触屏视口模拟。数据不代表真机 GPU、Safari 或 iOS 表现。
+
+| 场景 | 浏览器视口 | 采样结束画布 | 平均 FPS | P95 帧间隔 |
+| --- | --- | --- | --- | --- |
+| Event Horizon · 桌面 | 1440 × 960 | 304 × 138 | 34 | 50.0 ms |
+| Mandelbrot Atlas · 桌面 | 1440 × 960 | 304 × 138 | 31 | 66.7 ms |
+| Event Horizon · 移动模拟 | 390 × 844 | 220 × 189 | 40 | 50.0 ms |
+
+经过软件渲染预算调整，桌面 Event Horizon 在同一环境的平均值从 23 FPS 升至 34 FPS。采样期间画质策略以降低画布分辨率和粒子数量换取帧率。
