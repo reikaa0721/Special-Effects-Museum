@@ -55,6 +55,18 @@ npm test
 
 首次运行测试前另开终端执行 `npm start`。已有 Chromium 时可用 `CHROMIUM_PATH` 指定。用 `SOFTWARE_GL=1` 启用 SwiftShader。测试程序逐个截图验证两种渲染后端，并检查鼠标、触摸、全屏、暂停、重置、筛选、键盘调整、网址导航、画质切换和上下文丢失。报告和截图写入 `test-results/`。可用 `BASE_URL` 指向生产站点，用 `SMOKE=1` 只执行交互和兼容性测试。
 
+### 中文沉浸版验证
+
+[公开站点](https://special-effects-museum.vercel.app/)的发布提交为 [`61ab337`](https://github.com/reikaa0721/Special-Effects-Museum/commit/61ab33776834eb1d67b885c62f7fca03d36711c9)。10 个公开静态文件均返回 HTTP 200，响应内容与发布提交逐字节一致。Playwright 逐件验证了 WebGL2 和 Canvas 2D 各 20 件展品。本地与线上均通过中文操作名、参数面板开关、移动端触摸滑杆及全屏等交互检查。
+
+使用下文相同的软件渲染采样口径，中文版在自适应画质下得到以下结果。
+
+| 场景 | 视口 | 采样结束画布 | 平均 FPS | P95 帧间隔 |
+| --- | --- | --- | --- | --- |
+| 事件视界 · 桌面 | 1440 × 960 | 305 × 177 | 26 | 66.7 ms |
+| 曼德勃罗图谱 · 桌面 | 1440 × 960 | 305 × 177 | 25 | 66.8 ms |
+| 事件视界 · 移动模拟 | 390 × 844 | 174 × 328 | 46 | 49.9 ms |
+
 ### 首版性能基线
 
 [公开站点](https://special-effects-museum.vercel.app/)部署在 Vercel Hobby，发布源为 [`a04e1c4`](https://github.com/reikaa0721/Special-Effects-Museum/commit/a04e1c4ac40f63286d10503717935a9de398cfad)。生产域名与 13 个静态文件均返回 HTTP 200，响应内容与该提交逐字节一致。生产浏览器交互测试通过。

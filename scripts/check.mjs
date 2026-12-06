@@ -108,6 +108,14 @@ async function measure(page, exhibit, settle = 6500) {
 try {
   const desktopPage = await browser.newPage({...desktop,reducedMotion:'reduce'});
   observe(desktopPage);
+  await desktopPage.addInitScript(() => {
+    const draw = WebGL2RenderingContext.prototype.drawArrays;
+    window.testDrawCalls = 0;
+    WebGL2RenderingContext.prototype.drawArrays = function(...args) {
+      window.testDrawCalls++;
+      return draw.apply(this,args);
+    };
+  });
   await open(desktopPage);
   await verifyBackend(desktopPage,'WEBGL2');
   await desktopPage.waitForFunction(() => document.querySelector('#art').width > 300);
@@ -156,9 +164,11 @@ try {
   await desktopPage.waitForFunction(() => /^\d+ 帧\/秒$/.test(document.querySelector('#fps').value));
   await desktopPage.screenshot({path:results + '/desktop.png'});
   await desktopPage.locator('#pause').click();
-  const pausedFrame = await digest(desktopPage);
+  await desktopPage.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const pausedDraws = await desktopPage.evaluate(() => window.testDrawCalls);
+  assert(pausedDraws > 0,'The live exhibit must issue WebGL draw calls');
   await desktopPage.waitForTimeout(350);
-  assert.equal(await digest(desktopPage),pausedFrame,'Pause must stop animation');
+  assert.equal(await desktopPage.evaluate(() => window.testDrawCalls),pausedDraws,'Pause must stop the drawing loop');
   await desktopPage.close();
 
   const mobilePage = await browser.newPage({...phone,reducedMotion:'reduce'});
