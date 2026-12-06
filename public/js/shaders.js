@@ -7,6 +7,7 @@ void main(){
 const header = `#version 300 es
 precision highp float;
 uniform vec2 resolution;
+uniform vec2 origin;
 uniform vec2 pointer;
 uniform float influence;
 uniform float time;
@@ -321,9 +322,9 @@ const studies = {
 export function fragmentFor(id) {
   return header + studies[id] + `
   void main(){
-    float scale=max(min(resolution.y,resolution.x*.79),1.);
-    vec2 p=(2.*gl_FragCoord.xy-resolution)/scale;
-    vec2 m=pointer*resolution/scale;
+    float scale=max(min(resolution.y,resolution.x*.96),1.);
+    vec2 p=(2.*gl_FragCoord.xy-resolution*(1.+origin))/scale;
+    vec2 m=(pointer-origin)*resolution/scale;
     vec3 col=study(p,m);
     frag=vec4(clamp(col,0.,1.),1.);
   }`;
@@ -332,6 +333,7 @@ export function fragmentFor(id) {
 export const particleVertex = `#version 300 es
 precision highp float;
 uniform vec2 resolution;
+uniform vec2 origin;
 uniform vec2 pointer;
 uniform float influence;
 uniform float time;
@@ -390,14 +392,14 @@ void main(){
   }
   float perspective=1./(1.23-q.z*.37);
   vec2 pos=q.xy*perspective;
-  float scale=min(resolution.y,resolution.x*.79);
-  vec2 m=pointer*resolution/scale;
+  float scale=min(resolution.y,resolution.x*.96);
+  vec2 m=(pointer-origin)*resolution/scale;
   vec2 d=pos-m;
   float dist=dot(d,d);
   pos+=influence*d*exp(-dist*7.)*(.22+param.x*.51);
   if(mode==0)pos*=1.10;
   pos.y+=.015;
-  gl_Position=vec4(pos*scale/resolution,0,1);
+  gl_Position=vec4(pos*scale/resolution+origin,0,1);
   float spark=step(.986,grain);
   gl_PointSize=clamp((.76+seed*.83+spark*1.51)*pixelRatio,.8,5.);
   opacity=(.21+max(0.,light)*.49+spark*.64)*(.42+seed*.58);

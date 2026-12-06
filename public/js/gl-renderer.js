@@ -17,7 +17,7 @@ function makeProgram(gl, vertex, fragment) {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
     const uniforms = Object.fromEntries(
-      ['resolution','pointer','influence','time','param','tint','mode','pixelRatio'].map(name => [name,gl.getUniformLocation(program,name)])
+      ['resolution','origin','pointer','influence','time','param','tint','mode','pixelRatio'].map(name => [name,gl.getUniformLocation(program,name)])
     );
     return {program,uniforms};
   } catch (error) {
@@ -39,7 +39,7 @@ export function createGLRenderer(canvas) {
   const debug = gl.getExtension('WEBGL_debug_renderer_info');
   const gpu = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : '';
   const software = /SwiftShader|llvmpipe|software|Microsoft Basic/i.test(gpu);
-  let points, ratio = 1, tint = [0,0,0], currentId;
+  let points, origin = [0,0], ratio = 1, tint = [0,0,0], currentId;
   gl.bindVertexArray(vao);
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
 
@@ -65,6 +65,7 @@ export function createGLRenderer(canvas) {
     const u = pass.uniforms;
     gl.uniform2f(u.resolution,gl.drawingBufferWidth,gl.drawingBufferHeight);
     gl.uniform2fv(u.pointer,pointer);
+    gl.uniform2fv(u.origin,origin);
     gl.uniform1f(u.influence,active);
     gl.uniform1f(u.time,time);
     gl.uniform2f(u.param,params[0],params[1]);
@@ -75,7 +76,8 @@ export function createGLRenderer(canvas) {
   return {
     label:'WEBGL2',
     software,
-    resize(w,h,cssHeight) {
+    resize(w,h,cssHeight,nextOrigin) {
+      origin = nextOrigin;
       const fit = Math.min(1,limits[0]/w,limits[1]/h);
       canvas.width = Math.max(1,Math.floor(w*fit));
       canvas.height = Math.max(1,Math.floor(h*fit));

@@ -27,7 +27,7 @@ function observe(page) {
 }
 
 async function verifyBackend(page, label) {
-  await page.waitForFunction(value => document.querySelector('#backend').textContent === value,label);
+  await page.waitForFunction(value => document.querySelector('#stage').dataset.renderer === value,label);
 }
 
 async function open(page, query = '', hash = '') {
@@ -57,9 +57,9 @@ async function sweep(view, label, directory) {
     if (i) await page.locator('#next').evaluate(button => button.click());
     assert.equal(await page.locator('#exhibit-title').textContent(),exhibit.name);
     assert.equal(await page.locator('input[type=range]').count(),3);
-    assert.equal(await page.locator('#backend').textContent(),label);
+    assert.equal(await page.locator('#stage').getAttribute('data-renderer'),label);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.equal(await page.locator('#backend').textContent(),label);
+    assert.equal(await page.locator('#stage').getAttribute('data-renderer'),label);
     const hash = await digest(page,`${directory}/${String(i+1).padStart(2,'0')}-${exhibit.id}.png`);
     assert(!digests.has(hash),`${exhibit.id} repeats another frame`);
     digests.add(hash);
@@ -101,7 +101,7 @@ async function measure(page, exhibit, settle = 6500) {
       displayFps:document.querySelector('#fps').value
     };
   });
-  assert.match(metrics.displayFps,/^\d+ FPS$/);
+  assert.match(metrics.displayFps,/^\d+ 帧\/秒$/);
   return {exhibit,...metrics};
 }
 
@@ -116,6 +116,10 @@ try {
   const box = await desktopPage.locator('#stage').boundingBox();
   await desktopPage.mouse.move(box.x + box.width*.51,box.y + box.height*.49);
   assert.notEqual(await digest(desktopPage),first,'Pointer should change the artwork');
+  assert.equal(await desktopPage.locator('html').getAttribute('lang'),'zh-CN');
+  assert.equal(await desktopPage.locator('#instrument').isHidden(),true);
+  await desktopPage.getByRole('button',{name:'调节参数'}).click();
+  assert.equal(await desktopPage.locator('#instrument').isVisible(),true);
   await desktopPage.locator('#parameter-0').focus();
   await desktopPage.keyboard.press('End');
   assert.equal(await desktopPage.locator('#parameter-0').inputValue(),'100');
@@ -123,31 +127,33 @@ try {
   await desktopPage.locator('#reset').click();
   assert.equal(await desktopPage.locator('#parameter-0').inputValue(),'62');
   await desktopPage.locator('#quality').selectOption('low');
-  await desktopPage.waitForFunction(() => document.querySelector('#art').width < 700);
+  await desktopPage.waitForFunction(() => document.querySelector('#art').width < 800);
   await desktopPage.locator('#quality').selectOption('high');
   await desktopPage.waitForFunction(() => document.querySelector('#art').width > 900);
   await desktopPage.locator('#quality').selectOption('auto');
+  await desktopPage.keyboard.press('Escape');
+  assert.equal(await desktopPage.locator('#instrument').isHidden(),true);
   await desktopPage.locator('#fullscreen').click();
   await desktopPage.waitForFunction(() => document.fullscreenElement || document.querySelector('.fullscreen-fallback'));
-  await desktopPage.getByRole('button',{name:'Exit fullscreen'}).click();
+  await desktopPage.getByRole('button',{name:'退出全屏'}).click();
   assert.equal(await desktopPage.locator('#fullscreen').getAttribute('aria-pressed'),'false');
   await desktopPage.locator('#next').click();
-  assert.equal(await desktopPage.locator('#exhibit-title').textContent(),'Aurora Veil');
+  assert.equal(await desktopPage.locator('#exhibit-title').textContent(),'极光之幕');
   await desktopPage.locator('#previous').click();
-  assert.equal(await desktopPage.locator('#exhibit-title').textContent(),'Event Horizon');
-  await desktopPage.getByRole('button',{name:'Fractals',exact:true}).click();
+  assert.equal(await desktopPage.locator('#exhibit-title').textContent(),'事件视界');
+  await desktopPage.getByRole('button',{name:'分形',exact:true}).click();
   assert.equal(await desktopPage.locator('#index li').count(),4);
   await desktopPage.locator('#index a[data-exhibit="julia"]').click();
   assert.match(desktopPage.url(),/#exhibit=julia$/);
-  assert.equal(await desktopPage.locator('#exhibit-title').textContent(),'Julia Garden');
+  assert.equal(await desktopPage.locator('#exhibit-title').textContent(),'茱莉亚花园');
   await desktopPage.reload();
-  assert.equal(await desktopPage.locator('#exhibit-title').textContent(),'Julia Garden');
+  assert.equal(await desktopPage.locator('#exhibit-title').textContent(),'茱莉亚花园');
   await desktopPage.locator('#next').click();
   await desktopPage.goBack();
-  await desktopPage.waitForFunction(() => document.querySelector('#exhibit-title').textContent === 'Julia Garden');
+  await desktopPage.waitForFunction(() => document.querySelector('#exhibit-title').textContent === '茱莉亚花园');
   await open(desktopPage);
   await desktopPage.locator('#pause').click();
-  await desktopPage.waitForFunction(() => /^\d+ FPS$/.test(document.querySelector('#fps').value));
+  await desktopPage.waitForFunction(() => /^\d+ 帧\/秒$/.test(document.querySelector('#fps').value));
   await desktopPage.screenshot({path:results + '/desktop.png'});
   await desktopPage.locator('#pause').click();
   const pausedFrame = await digest(desktopPage);
@@ -168,8 +174,15 @@ try {
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:mobileBox.x+mobileBox.width*.57,y}]});
   assert.notEqual(await digest(mobilePage),mobileFirst,'Touch should change the artwork');
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await mobilePage.getByRole('button',{name:'调节参数'}).tap();
+  assert.equal(await mobilePage.locator('#instrument').isVisible(),true);
+  const range = await mobilePage.locator('#parameter-0').boundingBox();
+  await mobilePage.touchscreen.tap(range.x + range.width * .25,range.y + range.height / 2);
+  assert.notEqual(await mobilePage.locator('#parameter-0').inputValue(),'62');
+  await mobilePage.getByRole('button',{name:'收起参数'}).tap();
+  assert.equal(await mobilePage.locator('#instrument').isHidden(),true);
   await mobilePage.locator('#pause').click();
-  await mobilePage.waitForFunction(() => /^\d+ FPS$/.test(document.querySelector('#fps').value));
+  await mobilePage.waitForFunction(() => /^\d+ 帧\/秒$/.test(document.querySelector('#fps').value));
   await mobilePage.screenshot({path:results + '/mobile.png'});
   await mobilePage.close();
 

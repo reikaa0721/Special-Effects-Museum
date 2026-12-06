@@ -1,100 +1,92 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f7f6f2">
-  <meta name="description" content="Special Effects Museum 特效博物馆. Twenty interactive studies in light, motion and computation.">
-  <title>Special Effects Museum — 特效博物馆</title>
+  <meta name="theme-color" content="#090a12">
+  <meta name="description" content="特效博物馆。二十件可以触碰、调节和探索的实时数字作品。">
+  <title>特效博物馆</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="/assets/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/gallery-serif.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/js/app.js"></script>
 </head>
 <body>
-  <header class="site-header">
+  <header id="top" class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="#" aria-label="Special Effects Museum home"><span class="brand-orbit" aria-hidden="true"></span><span>Special Effects<br>Museum</span></a>
-      <nav aria-label="Main navigation"><a href="#collection" class="nav-current">Collection</a><a href="#about">About</a></nav>
-      <div class="live mono"><i aria-hidden="true"></i><span>LIVE RENDER</span></div>
+      <a class="brand" href="#top" aria-label="特效博物馆首页"><span class="brand-orbit" aria-hidden="true"></span><span>特效博物馆</span></a>
+      <nav aria-label="主导航"><a href="#collection">展品目录</a><a href="#about">关于展馆</a></nav>
+      <div class="live mono"><i aria-hidden="true"></i><span>实时渲染</span></div>
     </div>
   </header>
-  <main class="shell">
-    <section class="masthead" aria-labelledby="museum-title">
-      <div class="mast-title">
-        <p class="eyebrow mono"><span></span> AN INTERACTIVE EXHIBITION</p>
-        <h1 id="museum-title">Special <em>Effects</em> Museum</h1>
-      </div>
-      <div class="mast-aside">
-        <p class="chinese" lang="zh-Hans">特效博物馆</p>
-        <p>Twenty studies in light, motion,<br class="desktop-break"> and computation.</p>
-      </div>
-    </section>
+  <main>
     <section id="exhibition" class="exhibition" aria-labelledby="exhibit-title">
       <div id="stage" class="stage">
-        <canvas id="art" role="img" aria-label="Event Horizon, a luminous ring of particles"></canvas>
-        <div class="stage-grid" aria-hidden="true"></div>
+        <canvas id="art" role="img" aria-label="事件视界，扭曲环面上的发光粒子"></canvas>
+        <div class="stage-shade" aria-hidden="true"></div>
+        <div class="stage-frame" aria-hidden="true"></div>
         <div class="stage-top">
-          <div class="fig mono"><i aria-hidden="true"></i><span id="figure">FIG. 01 / 20</span></div>
+          <div class="fig mono"><i aria-hidden="true"></i><span id="figure">01 / 20</span></div>
           <div class="stage-actions">
-            <button id="pause" class="icon-button dark" aria-label="Pause animation" title="Pause animation">
+            <button id="pause" class="icon-button" aria-label="暂停动画" title="暂停动画">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause-shape" d="M9 5v14m6-14v14"/><path class="play-shape" d="m9 5 11 7-11 7z"/></svg>
             </button>
-            <button id="fullscreen" class="icon-button dark" aria-label="Enter fullscreen" title="Fullscreen">
+            <button id="fullscreen" class="icon-button" aria-label="进入全屏" title="进入全屏">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v4m10-4h4v4M5 15v4h4m10-4v4h-4"/></svg>
             </button>
           </div>
         </div>
-        <div class="stage-bottom mono">
-          <span class="interaction"><span aria-hidden="true">✦</span> <span id="gesture">MOVE TO DISTURB</span></span>
-          <span id="render-indicator">INITIALIZING</span>
+        <div class="stage-copy">
+          <div id="classification" class="classification mono"><span>01</span><b></b> 粒子系统</div>
+          <h1 id="exhibit-title" aria-live="polite">事件视界</h1>
+          <p id="description">数万粒光点沿着扭曲的环面盘旋。将指针移入光环，扰动它的轨道。</p>
         </div>
-      </div>
-      <aside class="instrument" aria-label="Exhibit information and controls">
-        <div class="instrument-head">
-          <div id="classification" class="classification mono"><span>01</span><b></b> PARTICLE SYSTEMS</div>
-          <h2 id="exhibit-title">Event Horizon</h2>
-          <p id="description">A luminous ring of particles caught between orbit and collapse. Move across the field to disturb its gravitational balance.</p>
-        </div>
-        <div class="controls">
+        <button id="parameters" class="parameter-toggle" type="button" aria-expanded="false" aria-controls="instrument">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-6 2v4"/></svg>
+          <span>调节参数</span>
+        </button>
+        <aside id="instrument" class="instrument" aria-label="展品参数" hidden>
           <div class="control-heading">
-            <h3 class="mono">PARAMETERS</h3>
-            <button id="reset" class="reset mono" type="button" aria-label="Reset parameters">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg> RESET
+            <h2>展品参数</h2>
+            <button id="reset" class="reset" type="button" aria-label="重置参数">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg> 重置
             </button>
           </div>
           <div id="sliders"></div>
+          <div class="instrument-foot">
+            <label for="quality">渲染画质</label>
+            <select id="quality"><option value="auto">自适应</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select>
+          </div>
+        </aside>
+        <div class="stage-bottom">
+          <span class="interaction"><span aria-hidden="true">✦</span> <span id="gesture">移动指针探索</span></span>
+          <span id="render-indicator">正在初始化</span>
         </div>
-        <div class="instrument-foot">
-          <label for="quality" class="mono">QUALITY</label>
-          <select id="quality" aria-label="Render quality"><option value="auto">Adaptive</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
-        </div>
-      </aside>
-      <div class="exhibit-footer">
-        <span class="renderer mono"><i aria-hidden="true"></i><span id="backend">LIVE SIMULATION</span><span aria-hidden="true" class="footer-slash">/</span><output id="fps">— FPS</output></span>
-        <div class="paging" aria-label="Exhibit navigation">
-          <button id="previous" type="button" aria-label="Previous exhibit"><span aria-hidden="true">←</span><span>Previous</span></button>
-          <button id="next" type="button" aria-label="Next exhibit"><span>Next exhibit</span><span aria-hidden="true">→</span></button>
+      </div>
+      <div class="exhibit-footer shell">
+        <span class="renderer mono"><i aria-hidden="true"></i><span id="backend">实时渲染</span><span aria-hidden="true" class="footer-slash">/</span><output id="fps">— 帧/秒</output></span>
+        <div class="paging" aria-label="切换展品">
+          <button id="previous" type="button" aria-label="上一件展品"><span aria-hidden="true">←</span><span>上一件</span></button>
+          <button id="next" type="button" aria-label="下一件展品"><span>下一件</span><span aria-hidden="true">→</span></button>
         </div>
       </div>
     </section>
-    <section id="collection" class="collection" aria-labelledby="collection-title">
+    <section id="collection" class="collection shell" aria-labelledby="collection-title">
       <div class="collection-head">
-        <h2 id="collection-title">The <em>collection</em></h2>
-        <div id="filters" class="filters" aria-label="Filter exhibits"></div>
+        <div><p class="eyebrow">馆藏 · 20 件实时作品</p><h2 id="collection-title">展品目录</h2></div>
+        <div id="filters" class="filters" aria-label="筛选展品"></div>
       </div>
       <ol id="index" class="exhibit-index"></ol>
     </section>
-    <section id="about" class="about" aria-labelledby="about-title">
-      <div><p class="eyebrow mono"><span></span> ABOUT THE MUSEUM</p><h2 id="about-title">An instrument for <em>looking.</em></h2></div>
+    <section id="about" class="about shell" aria-labelledby="about-title">
+      <div><p class="eyebrow">关于展馆</p><h2 id="about-title">可触碰的光</h2></div>
       <div class="about-copy">
-        <p>Each exhibit begins with a rule. Particles trace an orbit. Waves interfere. A surface folds into itself. The image is drawn in real time, and every adjustment changes what you see.</p>
-        <p lang="zh-Hans">一座可以亲手操控的数字展厅。移动指针或触摸画面，调节参数，观察光、运动与数学如何生成图像。</p>
-        <a href="https://github.com/reikaa0721/Special-Effects-Museum">View the source <span aria-hidden="true">↗</span></a>
+        <p>每件作品从一条规则开始。粒子沿轨道运行，波纹彼此干涉，曲面折向自身。画面随你的操作即时生成。</p>
+        <a href="https://github.com/reikaa0721/Special-Effects-Museum">查看项目源码 <span aria-hidden="true">↗</span></a>
       </div>
     </section>
   </main>
-  <footer class="site-footer"><div class="shell mono"><span>SPECIAL EFFECTS MUSEUM</span><a href="#">Back to top ↑</a></div></footer>
-  <noscript>Enable JavaScript to enter the real-time exhibition.</noscript>
+  <footer class="site-footer"><div class="shell"><span>特效博物馆</span><a href="#top">返回顶部 ↑</a></div></footer>
+  <noscript>请启用 JavaScript，进入实时展厅。</noscript>
 </body>
 </html>

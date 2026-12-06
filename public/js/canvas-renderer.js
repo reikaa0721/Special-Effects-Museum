@@ -288,16 +288,16 @@ const art = {
 
 function ceilAspect(aspect, spacing) { return Math.ceil((aspect + spacing) / spacing); }
 
-function fractal(g, buffer, id, a, b, t, mx, my, w, h) {
+function fractal(g, buffer, id, a, b, t, mx, my, w, h, origin) {
   const bw = buffer.width, bh = buffer.height;
   const ctx = buffer.getContext('2d');
   const image = ctx.createImageData(bw, bh);
   const julia = id === 'julia';
-  const scale = Math.min(bw * .79, bh);
+  const scale = Math.min(bw * .96, bh);
   const zoom = julia ? 1.52 - a * 1.1 : 1 / 2 ** (2 + a * 12);
   const limit = floor(24 + b * (julia ? 52 : 74));
   for (let i = 0; i < bw * bh; i++) {
-    const px = (2 * (i % bw) - bw) / scale, py = (bh - 2 * floor(i / bw)) / scale;
+    const px = (2 * (i % bw) - bw * (1 + origin[0])) / scale, py = (bh * (1 - origin[1]) - 2 * floor(i / bw)) / scale;
     const cx = julia ? -.748 + .045 * sin(t * .39) + mx * .11 : -.743643887 + (px + mx * .48 + .11 * sin(t * .34)) * zoom;
     const cy = julia ? .17 + .039 * cos(t * .31) - my * .11 : .131825904 + (py - my * .48 + .11 * cos(t * .25)) * zoom;
     let x = julia ? px * zoom : 0, y = julia ? py * zoom : 0, n = 0;
@@ -322,10 +322,11 @@ export function createCanvasRenderer(canvas) {
   const g = canvas.getContext('2d', {alpha:false});
   if (!g) return null;
   const buffer = document.createElement('canvas');
-  let background;
+  let background, origin = [0,0];
   return {
     label: 'CANVAS 2D',
-    resize(w, h) {
+    resize(w, h, _cssHeight, nextOrigin) {
+      origin = nextOrigin;
       canvas.width = w;
       canvas.height = h;
       buffer.width = Math.min(w, 170);
@@ -336,11 +337,11 @@ export function createCanvasRenderer(canvas) {
     },
     draw(exhibit, time, params, pointer, active) {
       const w=canvas.width,h=canvas.height;
-      const scale = Math.min(h,w*.79) / 2;
+      const scale = Math.min(h,w*.96) / 2;
       const [a,b] = params;
-      const mx = active * pointer[0] * w / scale * .5, my = -active * pointer[1] * h / scale * .5;
+      const mx = active * (pointer[0] - origin[0]) * w / scale * .5, my = -active * (pointer[1] - origin[1]) * h / scale * .5;
       if (exhibit.id === 'julia' || exhibit.id === 'mandelbrot') {
-        fractal(g,buffer,exhibit.id,a,b,time,mx,my,w,h);
+        fractal(g,buffer,exhibit.id,a,b,time,mx,my,w,h,origin);
         return;
       }
       g.fillStyle=background;
@@ -352,7 +353,7 @@ export function createCanvasRenderer(canvas) {
       }
       g.globalAlpha=1;
       g.save();
-      g.translate(w/2,h/2);
+      g.translate(w * (1 + origin[0]) / 2,h * (1 - origin[1]) / 2);
       g.scale(scale,scale);
       g.lineWidth=.007;
       if (exhibit.particles) particleArt(g,exhibit.particles,a,b,time,mx,my);

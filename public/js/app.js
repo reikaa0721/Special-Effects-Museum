@@ -12,6 +12,8 @@ const renderIndicator = byId('render-indicator');
 const pauseButton = byId('pause');
 const fullscreenButton = byId('fullscreen');
 const quality = byId('quality');
+const panel = byId('instrument');
+const panelToggle = byId('parameters');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const coarse = matchMedia('(pointer: coarse)');
 
@@ -19,7 +21,7 @@ let canvas = byId('art');
 let renderer;
 let paused = reduceMotion.matches;
 let selected = -1;
-let filter = 'All';
+let filter = categories[0];
 let params = [];
 let reveal = 0;
 let elapsed = 0;
@@ -53,12 +55,12 @@ function useFallback(replace = true) {
 }
 
 function updateBackend() {
-  const label = renderer?.label ?? 'RENDER UNAVAILABLE';
-  byId('backend').textContent = label;
+  const label = renderer?.label ?? 'UNAVAILABLE';
+  byId('backend').textContent = {WEBGL2:'WebGL2', 'CANVAS 2D':'二维渲染', UNAVAILABLE:'渲染不可用'}[label];
   stage.dataset.renderer = label;
-  renderIndicator.textContent = renderer ? (paused ? 'PAUSED' : 'LIVE · REAL TIME') : 'UNAVAILABLE';
+  renderIndicator.textContent = renderer ? (paused ? '画面已暂停' : '画面实时生成') : '渲染不可用';
   const live = document.querySelector('.live');
-  live.querySelector('span').textContent = renderer ? (paused ? 'RENDER PAUSED' : 'LIVE RENDER') : 'RENDER UNAVAILABLE';
+  live.querySelector('span').textContent = renderer ? (paused ? '渲染已暂停' : '实时渲染') : '渲染不可用';
   live.classList.toggle('inactive', !renderer || paused);
 }
 
@@ -92,10 +94,14 @@ function surfaceSize() {
   const density = Math.min(window.devicePixelRatio || 1,mobile ? 1.35 : 1.7);
   const preset = {low:.50,medium:.78,high:1}[mode];
   const initial = fallback ? .77 : renderer.software ? .76 : mobile ? .83 : 1;
-  const desired = mode === 'auto' ? density * initial * adaptive : Math.max(.55,density * preset);
+  const initialBudget = renderer.software ? Math.sqrt(355000 / Math.max(1,width * height)) : Infinity;
+  const startScale = Math.min(density * initial,initialBudget);
+  const desired = mode === 'auto' ? startScale * adaptive : Math.max(.55,density * preset);
   const area = fallback ? 620000 : mobile ? 950000 : 1650000;
   const fit = Math.min(desired,Math.sqrt(area / Math.max(1,width * height)));
-  renderer.resize(Math.max(1,Math.round(width * fit)),Math.max(1,Math.round(height * fit)),Math.max(1,height));
+  const full = document.fullscreenElement === stage || stage.classList.contains('fullscreen-fallback');
+  const origin = full ? [0,0] : innerWidth <= 700 ? [0,-.10] : [.25,.025];
+  renderer.resize(Math.max(1,Math.round(width * fit)),Math.max(1,Math.round(height * fit)),Math.max(1,height),origin);
   scaleReset = false;
 }
 
@@ -105,7 +111,7 @@ function logFrame(delta) {
   frameTime += delta;
   if (frameTime < 950) return;
   const fps = Math.round(frames * 1000 / frameTime);
-  fpsOut.value = fps + ' FPS';
+  fpsOut.value = fps + ' 帧/秒';
   frames = frameTime = 0;
   if (quality.value !== 'auto') return;
   const max = renderer.software ? 1 : 1.17;
@@ -158,7 +164,7 @@ function render(now) {
 
 function resetTiming() {
   frames = frameTime = lastFrame = slowWindows = fastWindows = reveal = 0;
-  fpsOut.value = '— FPS';
+  fpsOut.value = '— 帧/秒';
 }
 new ResizeObserver(resize).observe(stage);
 new IntersectionObserver(([entry]) => {
@@ -186,9 +192,9 @@ function setPointer(event, strength) {
   invalidate();
 }
 
-function gestureLabel() { byId('gesture').textContent = isTouch ? 'DRAG TO INTERACT' : 'MOVE TO INTERACT'; }
+function gestureLabel() { byId('gesture').textContent = isTouch ? '轻触或横向拖动' : '移动指针探索'; }
 gestureLabel();
-const onArt = event => !event.target.closest('button');
+const onArt = event => !event.target.closest('button, .instrument');
 stage.addEventListener('pointermove', event => {
   if (onArt(event) && (trackedPointer === event.pointerId || (event.pointerType === 'mouse' && trackedPointer === null))) setPointer(event,trackedPointer === null ? .75 : 1);
 });
@@ -206,7 +212,7 @@ function releasePointer(event) {
   targetActive = 0;
   if (event.type === 'pointerup' && event.pointerType === 'mouse') {
     const hit = document.elementFromPoint(event.clientX,event.clientY);
-    targetActive = stage.contains(hit) && !hit.closest('button') ? .75 : 0;
+    targetActive = stage.contains(hit) && !hit.closest('button, .instrument') ? .75 : 0;
   }
   invalidate();
 }
@@ -276,12 +282,12 @@ function select(which,{historyEntry = true, scroll = false} = {}) {
     active = targetActive = 0;
     resetTiming();
     const id = number(which);
-    byId('figure').textContent = `FIG. ${id} / ${exhibits.length}`;
+    byId('figure').textContent = `${id} / ${exhibits.length}`;
     byId('classification').firstElementChild.textContent = id;
-    byId('classification').lastChild.nodeValue = ' ' + exhibit.method.toUpperCase();
+    byId('classification').lastChild.nodeValue = ' ' + exhibit.method;
     byId('exhibit-title').textContent = exhibit.name;
     byId('description').textContent = exhibit.description;
-    canvas.setAttribute('aria-label',exhibit.name + '. ' + exhibit.description);
+    canvas.setAttribute('aria-label',exhibit.name + '。' + exhibit.description);
     buildSliders(exhibit);
     updateCurrentLink();
     invalidate();
@@ -298,7 +304,7 @@ function select(which,{historyEntry = true, scroll = false} = {}) {
 function buildIndex() {
   index.replaceChildren();
   exhibits.forEach((exhibit,i) => {
-    if (filter !== 'All' && exhibit.category !== filter) return;
+    if (filter !== categories[0] && exhibit.category !== filter) return;
     const item = document.createElement('li');
     const link = document.createElement('a');
     link.href = '#exhibit=' + exhibit.id;
@@ -339,7 +345,7 @@ quality.addEventListener('change', () => {
 function setPaused(value) {
   paused = value;
   pauseButton.setAttribute('aria-pressed',String(paused));
-  pauseButton.setAttribute('aria-label',paused ? 'Play animation' : 'Pause animation');
+  pauseButton.setAttribute('aria-label',paused ? '播放动画' : '暂停动画');
   pauseButton.title = pauseButton.getAttribute('aria-label');
   resetTiming();
   updateBackend();
@@ -352,7 +358,8 @@ setPaused(paused);
 function fullscreenState() {
   const open = document.fullscreenElement === stage || stage.classList.contains('fullscreen-fallback');
   fullscreenButton.setAttribute('aria-pressed',String(open));
-  fullscreenButton.setAttribute('aria-label',open ? 'Exit fullscreen' : 'Enter fullscreen');
+  fullscreenButton.setAttribute('aria-label',open ? '退出全屏' : '进入全屏');
+  fullscreenButton.title = fullscreenButton.getAttribute('aria-label');
   resize();
 }
 
@@ -375,7 +382,18 @@ async function toggleFullscreen() {
 }
 fullscreenButton.addEventListener('click',toggleFullscreen);
 document.addEventListener('fullscreenchange',fullscreenState);
+function setPanel(open) {
+  panel.hidden = !open;
+  panelToggle.setAttribute('aria-expanded',String(open));
+  panelToggle.querySelector('span').textContent = open ? '收起参数' : '调节参数';
+  if (!open && panel.contains(document.activeElement)) panelToggle.focus();
+}
+panelToggle.addEventListener('click', () => setPanel(panel.hidden));
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !panel.hidden) {
+    setPanel(false);
+    return;
+  }
   if (event.key === 'Escape' && stage.classList.contains('fullscreen-fallback')) toggleFullscreen();
   if (!byId('exhibition').contains(document.activeElement) || event.target.matches('input,select')) return;
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
